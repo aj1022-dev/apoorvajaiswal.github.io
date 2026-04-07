@@ -1,0 +1,635 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: rgba(99,179,237,0.2);
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --accent: #38bdf8;
+    --green: #4ade80;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --planet-green: #1D9E75;
+    --energy: #38bdf8;
+    --carbon: #f87171;
+    --water: #60a5fa;
+    --tech: #c084fc;
+  }
+
+  #game-root {
+    font-family: 'Space Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 520px;
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stars {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background-image:
+      radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 10%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 60%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 80%, rgba(255,255,255,0.2) 0%, transparent 100%),
+      radial-gradient(1px 1px at 65% 85%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 55%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 25%, rgba(255,255,255,0.35) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .screen { position: relative; z-index: 1; }
+
+  /* START SCREEN */
+  #start-screen {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 520px; padding: 2rem;
+    text-align: center;
+  }
+
+  .planet-icon {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #2dd4bf, #0a6e56, #042c1e);
+    margin: 0 auto 1.5rem;
+    box-shadow: 0 0 30px rgba(29,158,117,0.4), 0 0 60px rgba(29,158,117,0.15);
+    animation: pulse-planet 3s ease-in-out infinite;
+    position: relative;
+  }
+  .planet-icon::after {
+    content: '';
+    position: absolute; top: 15%; left: 20%; width: 60%; height: 20%;
+    background: rgba(255,255,255,0.1); border-radius: 50%;
+  }
+  @keyframes pulse-planet {
+    0%, 100% { box-shadow: 0 0 30px rgba(29,158,117,0.4), 0 0 60px rgba(29,158,117,0.15); }
+    50% { box-shadow: 0 0 40px rgba(29,158,117,0.6), 0 0 80px rgba(29,158,117,0.25); }
+  }
+
+  .game-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 26px; font-weight: 700;
+    color: #fff; letter-spacing: 2px;
+    margin-bottom: 0.5rem;
+  }
+  .game-subtitle {
+    font-size: 11px; color: var(--accent); letter-spacing: 3px;
+    text-transform: uppercase; margin-bottom: 1.5rem;
+  }
+  .game-premise {
+    font-size: 13px; color: var(--muted); max-width: 480px;
+    line-height: 1.7; margin-bottom: 2rem;
+  }
+  .btn-primary {
+    font-family: 'Orbitron', monospace;
+    background: transparent; border: 1.5px solid var(--accent);
+    color: var(--accent); font-size: 13px; font-weight: 500;
+    padding: 12px 32px; border-radius: 4px; cursor: pointer;
+    letter-spacing: 2px; text-transform: uppercase;
+    transition: all 0.2s;
+  }
+  .btn-primary:hover { background: rgba(56,189,248,0.1); box-shadow: 0 0 20px rgba(56,189,248,0.3); }
+
+  .turns-badge {
+    margin-top: 1rem; font-size: 11px; color: var(--muted); letter-spacing: 1px;
+  }
+
+  /* GAME SCREEN */
+  #game-screen { padding: 1rem; min-height: 520px; }
+
+  .game-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 1rem; padding-bottom: 0.75rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .game-title-sm {
+    font-family: 'Orbitron', monospace; font-size: 13px;
+    color: var(--accent); letter-spacing: 1px;
+  }
+  .turn-counter { font-size: 12px; color: var(--muted); }
+  .turn-num { color: var(--text); font-weight: 700; }
+
+  .meters-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-bottom: 1rem;
+  }
+  .meter-card {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 8px; padding: 10px 12px;
+  }
+  .meter-label {
+    font-size: 10px; color: var(--muted); letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .meter-val { font-size: 13px; font-weight: 700; }
+  .meter-bar {
+    height: 6px; background: rgba(255,255,255,0.08);
+    border-radius: 3px; overflow: hidden; margin-top: 6px;
+  }
+  .meter-fill {
+    height: 100%; border-radius: 3px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .phase-label {
+    font-size: 10px; color: var(--muted); letter-spacing: 2px;
+    text-transform: uppercase; margin-bottom: 0.5rem;
+  }
+
+  .narrative-box {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 8px; padding: 12px; margin-bottom: 1rem;
+    font-size: 12px; color: var(--muted); line-height: 1.6;
+    min-height: 48px;
+    border-left: 2px solid var(--accent);
+  }
+  .narrative-box span { color: var(--text); }
+
+  .cards-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-bottom: 0.75rem;
+  }
+
+  .decision-card {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 8px; padding: 12px; cursor: pointer;
+    transition: all 0.2s; position: relative; overflow: hidden;
+  }
+  .decision-card:hover {
+    border-color: rgba(56,189,248,0.5);
+    background: rgba(56,189,248,0.05);
+    transform: translateY(-1px);
+  }
+  .decision-card.selected {
+    border-color: var(--accent);
+    background: rgba(56,189,248,0.1);
+  }
+  .card-category {
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 6px; font-weight: 700;
+  }
+  .card-title { font-size: 12px; color: var(--text); margin-bottom: 6px; line-height: 1.4; }
+  .card-effects { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .effect-tag {
+    font-size: 9px; padding: 2px 6px; border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+  .effect-pos { background: rgba(74,222,128,0.15); color: #4ade80; }
+  .effect-neg { background: rgba(248,113,113,0.15); color: #f87171; }
+  .effect-neu { background: rgba(192,132,252,0.15); color: #c084fc; }
+
+  .btn-confirm {
+    width: 100%; font-family: 'Orbitron', monospace;
+    background: rgba(56,189,248,0.1); border: 1px solid var(--accent);
+    color: var(--accent); font-size: 11px; font-weight: 500;
+    padding: 10px; border-radius: 4px; cursor: pointer;
+    letter-spacing: 2px; text-transform: uppercase;
+    transition: all 0.2s; margin-top: 4px;
+  }
+  .btn-confirm:hover { background: rgba(56,189,248,0.2); }
+  .btn-confirm:disabled { opacity: 0.3; cursor: default; }
+
+  .skip-btn {
+    position: absolute; top: 8px; right: 8px;
+    font-size: 9px; color: var(--muted); letter-spacing: 1px;
+    background: transparent; border: 0.5px solid rgba(255,255,255,0.1);
+    padding: 4px 8px; border-radius: 3px; cursor: pointer;
+    text-transform: uppercase;
+  }
+  .skip-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.3); }
+
+  /* OUTCOME SCREEN */
+  #outcome-screen { padding: 1.5rem; min-height: 520px; }
+
+  .outcome-header {
+    text-align: center; padding: 2rem 1rem;
+  }
+  .outcome-icon {
+    font-size: 48px; margin-bottom: 1rem;
+    display: block;
+  }
+  .outcome-title {
+    font-family: 'Orbitron', monospace; font-size: 22px;
+    margin-bottom: 0.5rem;
+  }
+  .outcome-sub { font-size: 13px; color: var(--muted); margin-bottom: 1.5rem; line-height: 1.6; }
+
+  .final-meters {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 6px; margin-bottom: 1.5rem;
+  }
+  .final-meter {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 6px; padding: 8px 6px; text-align: center;
+  }
+  .final-meter-label { font-size: 9px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .final-meter-val { font-size: 16px; font-weight: 700; }
+
+  .choice-log {
+    background: var(--surface); border: 0.5px solid var(--border);
+    border-radius: 8px; padding: 12px; margin-bottom: 1rem;
+  }
+  .choice-log-title { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .choice-entry { font-size: 11px; color: var(--muted); margin-bottom: 4px; display: flex; gap: 8px; }
+  .choice-turn { color: var(--accent); min-width: 40px; }
+
+  .btn-restart {
+    width: 100%; font-family: 'Orbitron', monospace;
+    background: transparent; border: 1.5px solid rgba(255,255,255,0.2);
+    color: var(--muted); font-size: 11px;
+    padding: 10px; border-radius: 4px; cursor: pointer;
+    letter-spacing: 2px; text-transform: uppercase; transition: all 0.2s;
+  }
+  .btn-restart:hover { border-color: var(--accent); color: var(--accent); }
+
+  .hidden { display: none !important; }
+</style>
+
+<div id="game-root">
+  <div class="stars"></div>
+
+  <!-- START SCREEN -->
+  <div id="start-screen" class="screen">
+    <div class="planet-icon"></div>
+    <div class="game-title">Last Planet Standing</div>
+    <div class="game-subtitle">An Earth Systems Game</div>
+    <div class="game-premise">
+      Earth is approaching ecological collapse. Over 8 turns, make critical decisions across energy, environment, and society. 
+      Manage your resources wisely — and humanity might reach the stars. Fail, and we fall.
+    </div>
+    <button class="btn-primary" onclick="startGame()">Begin Mission</button>
+    <div class="turns-badge">8 decision rounds · 5–8 minutes · mouse only</div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="screen hidden">
+    <button class="skip-btn" onclick="skipToEnd()" title="Instructor mode">⚡ Skip</button>
+
+    <div class="game-header">
+      <div class="game-title-sm">Last Planet Standing</div>
+      <div class="turn-counter">Turn <span class="turn-num" id="turn-display">1</span> of 8</div>
+    </div>
+
+    <!-- Meters -->
+    <div class="meters-grid">
+      <div class="meter-card">
+        <div class="meter-label">
+          <span>Planet Health</span>
+          <span class="meter-val" id="val-planet" style="color:#4ade80">70</span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" id="bar-planet" style="width:70%;background:#4ade80"></div></div>
+      </div>
+      <div class="meter-card">
+        <div class="meter-label">
+          <span>Energy</span>
+          <span class="meter-val" id="val-energy" style="color:#38bdf8">60</span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" id="bar-energy" style="width:60%;background:#38bdf8"></div></div>
+      </div>
+      <div class="meter-card">
+        <div class="meter-label">
+          <span>Carbon (lower=good)</span>
+          <span class="meter-val" id="val-carbon" style="color:#f87171">40</span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" id="bar-carbon" style="width:40%;background:#f87171"></div></div>
+      </div>
+      <div class="meter-card">
+        <div class="meter-label">
+          <span>Water</span>
+          <span class="meter-val" id="val-water" style="color:#60a5fa">65</span>
+        </div>
+        <div class="meter-bar"><div class="meter-fill" id="bar-water" style="width:65%;background:#60a5fa"></div></div>
+      </div>
+    </div>
+
+    <div class="meter-card" style="margin-bottom:1rem;">
+      <div class="meter-label">
+        <span>Tech Progress</span>
+        <span class="meter-val" id="val-tech" style="color:#c084fc">20</span>
+      </div>
+      <div class="meter-bar"><div class="meter-fill" id="bar-tech" style="width:20%;background:#c084fc"></div></div>
+    </div>
+
+    <!-- Narrative -->
+    <div class="phase-label" id="phase-label">Decision Phase</div>
+    <div class="narrative-box" id="narrative-box">
+      <span>Year 2045. The climate crisis has accelerated. World leaders are meeting — they need your guidance. Choose wisely.</span>
+    </div>
+
+    <!-- Decision Cards -->
+    <div class="phase-label">Choose your action</div>
+    <div class="cards-grid" id="cards-grid"></div>
+    <button class="btn-confirm" id="confirm-btn" disabled onclick="confirmChoice()">Confirm Decision</button>
+  </div>
+
+  <!-- OUTCOME SCREEN -->
+  <div id="outcome-screen" class="screen hidden">
+    <div class="outcome-header">
+      <span class="outcome-icon" id="outcome-icon">🌍</span>
+      <div class="outcome-title" id="outcome-title" style="color:#4ade80">Mars Mission Unlocked</div>
+      <div class="outcome-sub" id="outcome-sub">Your stewardship kept Earth viable and advanced humanity's reach beyond our home planet.</div>
+    </div>
+
+    <div class="final-meters">
+      <div class="final-meter">
+        <div class="final-meter-label">Planet</div>
+        <div class="final-meter-val" id="final-planet" style="color:#4ade80">--</div>
+      </div>
+      <div class="final-meter">
+        <div class="final-meter-label">Energy</div>
+        <div class="final-meter-val" id="final-energy" style="color:#38bdf8">--</div>
+      </div>
+      <div class="final-meter">
+        <div class="final-meter-label">Carbon</div>
+        <div class="final-meter-val" id="final-carbon" style="color:#f87171">--</div>
+      </div>
+      <div class="final-meter">
+        <div class="final-meter-label">Water</div>
+        <div class="final-meter-val" id="final-water" style="color:#60a5fa">--</div>
+      </div>
+      <div class="final-meter">
+        <div class="final-meter-label">Tech</div>
+        <div class="final-meter-val" id="final-tech" style="color:#c084fc">--</div>
+      </div>
+    </div>
+
+    <div class="choice-log">
+      <div class="choice-log-title">Decision Log</div>
+      <div id="choice-log-entries"></div>
+    </div>
+
+    <button class="btn-restart" onclick="restartGame()">New Playthrough</button>
+  </div>
+</div>
+
+<script>
+const ALL_CARDS = [
+  {
+    id:'solar', category:'Energy', categoryColor:'#38bdf8',
+    title:'Build solar grid across the midwest',
+    effects:[{label:'+Energy',type:'pos'},{label:'+Planet',type:'pos'},{label:'-Carbon',type:'pos'},{label:'-Tech',type:'neg'}],
+    delta:{planet:+8,energy:+12,carbon:-10,water:+2,tech:-3},
+    narrative:'Solar farms hum to life. Energy flows clean and steady. Carbon readings begin their slow decline.'
+  },
+  {
+    id:'fossil', category:'Energy', categoryColor:'#38bdf8',
+    title:'Expand fossil fuel plant for growth',
+    effects:[{label:'+Energy',type:'pos'},{label:'+Carbon',type:'neg'},{label:'-Planet',type:'neg'}],
+    delta:{planet:-12,energy:+18,carbon:+15,water:-5,tech:+2},
+    narrative:'Factories roar back online. The economy surges — but the sky turns a shade darker.'
+  },
+  {
+    id:'fusion', category:'Energy', categoryColor:'#38bdf8',
+    title:'Invest in fusion research program',
+    effects:[{label:'+Tech',type:'pos'},{label:'-Energy',type:'neg'},{label:'High risk',type:'neu'}],
+    delta:{planet:+2,energy:-5,carbon:-3,water:0,tech:+15},
+    narrative:'Scientists push the boundaries of physics. No immediate gains — but the future just got brighter.'
+  },
+  {
+    id:'forest', category:'Environment', categoryColor:'#4ade80',
+    title:'Protect and restore global forests',
+    effects:[{label:'+Planet',type:'pos'},{label:'+Water',type:'pos'},{label:'-Carbon',type:'pos'},{label:'-Energy',type:'neg'}],
+    delta:{planet:+10,energy:-3,carbon:-8,water:+10,tech:+1},
+    narrative:'Ancient trees breathe again. Rainfall stabilizes. The planet exhales.'
+  },
+  {
+    id:'mining', category:'Environment', categoryColor:'#4ade80',
+    title:'Expand deep-sea mineral mining',
+    effects:[{label:'+Tech',type:'pos'},{label:'-Planet',type:'neg'},{label:'-Water',type:'neg'}],
+    delta:{planet:-8,energy:+5,carbon:+3,water:-12,tech:+8},
+    narrative:'Rare minerals accelerate the tech race — but ocean ecosystems pay the price.'
+  },
+  {
+    id:'geo', category:'Environment', categoryColor:'#4ade80',
+    title:'Launch geoengineering experiment',
+    effects:[{label:'Gamble',type:'neu'},{label:'±Planet',type:'neu'},{label:'+Tech',type:'pos'}],
+    delta:{planet:-5,energy:-2,carbon:-15,water:-5,tech:+10},
+    narrative:'Sulfate particles scatter sunlight. Carbon drops fast — but unpredicted storms emerge across three continents.'
+  },
+  {
+    id:'spacefund', category:'Society', categoryColor:'#c084fc',
+    title:'Fund the interplanetary colonization program',
+    effects:[{label:'+Tech',type:'pos'},{label:'-Energy',type:'neg'},{label:'Future hope',type:'neu'}],
+    delta:{planet:0,energy:-8,carbon:0,water:0,tech:+20},
+    narrative:'Humanity looks up. The Mars program receives unprecedented funding. A second home becomes thinkable.'
+  },
+  {
+    id:'tax', category:'Society', categoryColor:'#c084fc',
+    title:'Impose carbon consumption tax',
+    effects:[{label:'-Carbon',type:'pos'},{label:'+Planet',type:'pos'},{label:'Unpopular',type:'neu'}],
+    delta:{planet:+6,energy:-5,carbon:-12,water:+3,tech:+2},
+    narrative:'Protests erupt in city squares. But within months, consumer habits shift. Carbon curves bend downward.'
+  },
+  {
+    id:'edu', category:'Society', categoryColor:'#c084fc',
+    title:'Global sustainability education campaign',
+    effects:[{label:'+Planet',type:'pos'},{label:'+Tech',type:'pos'},{label:'Slow effect',type:'neu'}],
+    delta:{planet:+5,energy:+2,carbon:-5,water:+5,tech:+6},
+    narrative:'A generation raised on systems thinking. No immediate miracle — but the seeds are planted.'
+  },
+  {
+    id:'dam', category:'Environment', categoryColor:'#4ade80',
+    title:'Build mega-dams to secure freshwater',
+    effects:[{label:'+Water',type:'pos'},{label:'+Energy',type:'pos'},{label:'-Planet',type:'neg'}],
+    delta:{planet:-6,energy:+10,carbon:+2,water:+15,tech:+3},
+    narrative:'Water security improves for billions. But river ecosystems collapse, and downstream nations protest.'
+  },
+  {
+    id:'nuclear', category:'Energy', categoryColor:'#38bdf8',
+    title:'Build next-gen nuclear power plants',
+    effects:[{label:'+Energy',type:'pos'},{label:'-Carbon',type:'pos'},{label:'+Tech',type:'pos'},{label:'Slow build',type:'neu'}],
+    delta:{planet:+4,energy:+14,carbon:-8,water:-3,tech:+7},
+    narrative:'Safe, dense, reliable energy. Public skepticism is high — but the physics don\'t lie.'
+  },
+  {
+    id:'rewild', category:'Environment', categoryColor:'#4ade80',
+    title:'Rewild 30% of land — "30x30" treaty',
+    effects:[{label:'+Planet',type:'pos'},{label:'+Water',type:'pos'},{label:'-Energy',type:'neg'}],
+    delta:{planet:+14,energy:-4,carbon:-6,water:+8,tech:+2},
+    narrative:'Wolves return to rivers. Bees repopulate. The ecosystem hums back to health — slowly, beautifully.'
+  }
+];
+
+const TURN_NARRATIVES = [
+  'Year 2045. The climate crisis has accelerated. World leaders are meeting — they need your guidance.',
+  'Year 2047. Two years in. Your decisions are showing effects. New crises are emerging.',
+  'Year 2049. International tensions rise as resources thin. Your influence grows.',
+  'Year 2051. The midpoint. Earth\'s systems are responding — but uncertainties multiply.',
+  'Year 2053. Scientists publish alarming new data. Pressure to act decisively mounts.',
+  'Year 2055. Resource wars loom. Your next choice could define global stability.',
+  'Year 2057. The tech trajectory is set. Earth\'s fate is coming into focus.',
+  'Year 2059. The final reckoning. One last decision before the verdict is rendered.'
+];
+
+let state = {};
+let choiceLog = [];
+let selectedCard = null;
+let usedCardIds = [];
+
+function clamp(v) { return Math.max(0, Math.min(100, Math.round(v))); }
+
+function startGame() {
+  state = { planet:70, energy:60, carbon:40, water:65, tech:20, turn:1 };
+  choiceLog = []; usedCardIds = []; selectedCard = null;
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('game-screen').classList.remove('hidden');
+  renderGame();
+}
+
+function getAvailableCards() {
+  const shuffled = [...ALL_CARDS].filter(c => !usedCardIds.includes(c.id));
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+  return shuffled.slice(0,4);
+}
+
+function renderGame() {
+  document.getElementById('turn-display').textContent = state.turn;
+  updateMeters();
+  document.getElementById('narrative-box').innerHTML =
+    '<span>' + TURN_NARRATIVES[state.turn-1] + '</span>';
+  const cards = getAvailableCards();
+  const grid = document.getElementById('cards-grid');
+  grid.innerHTML = cards.map(c => `
+    <div class="decision-card" id="card-${c.id}" onclick="selectCard('${c.id}')">
+      <div class="card-category" style="color:${c.categoryColor}">${c.category}</div>
+      <div class="card-title">${c.title}</div>
+      <div class="card-effects">
+        ${c.effects.map(e=>`<span class="effect-tag effect-${e.type}">${e.label}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+  window._currentCards = cards;
+  selectedCard = null;
+  document.getElementById('confirm-btn').disabled = true;
+  document.getElementById('phase-label').textContent = 'Turn ' + state.turn + ' — Choose your action';
+}
+
+function selectCard(id) {
+  document.querySelectorAll('.decision-card').forEach(el => el.classList.remove('selected'));
+  document.getElementById('card-'+id).classList.add('selected');
+  selectedCard = window._currentCards.find(c=>c.id===id);
+  document.getElementById('confirm-btn').disabled = false;
+}
+
+function confirmChoice() {
+  if(!selectedCard) return;
+  const d = selectedCard.delta;
+  state.planet = clamp(state.planet + d.planet);
+  state.energy = clamp(state.energy + d.energy);
+  state.carbon = clamp(state.carbon + d.carbon);
+  state.water = clamp(state.water + d.water);
+  state.tech = clamp(state.tech + d.tech);
+
+  choiceLog.push({ turn: state.turn, title: selectedCard.title, narrative: selectedCard.narrative });
+  usedCardIds.push(selectedCard.id);
+
+  document.getElementById('narrative-box').innerHTML = '<span>' + selectedCard.narrative + '</span>';
+  updateMeters();
+
+  document.getElementById('confirm-btn').disabled = true;
+  document.querySelectorAll('.decision-card').forEach(el => {
+    el.style.pointerEvents = 'none'; el.style.opacity = el.id === 'card-'+selectedCard.id ? '1' : '0.4';
+  });
+
+  if(state.planet <= 0) { setTimeout(()=>showOutcome('collapse'), 1200); return; }
+
+  if(state.turn >= 8) { setTimeout(()=>showOutcome(), 1200); return; }
+
+  state.turn++;
+  setTimeout(renderGame, 1400);
+}
+
+function updateMeters() {
+  const meters = [
+    {id:'planet', val:state.planet, color: state.planet>50?'#4ade80':state.planet>25?'#fbbf24':'#f87171'},
+    {id:'energy', val:state.energy, color:'#38bdf8'},
+    {id:'carbon', val:state.carbon, color: state.carbon<40?'#4ade80':state.carbon<65?'#fbbf24':'#f87171'},
+    {id:'water', val:state.water, color:'#60a5fa'},
+    {id:'tech', val:state.tech, color:'#c084fc'}
+  ];
+  meters.forEach(m => {
+    const v = document.getElementById('val-'+m.id);
+    const b = document.getElementById('bar-'+m.id);
+    if(v) { v.textContent = m.val; v.style.color = m.color; }
+    if(b) { b.style.width = m.val+'%'; b.style.background = m.color; }
+  });
+}
+
+function showOutcome(type) {
+  document.getElementById('game-screen').classList.add('hidden');
+  document.getElementById('outcome-screen').classList.remove('hidden');
+
+  const win = type !== 'collapse' && state.planet > 40 && state.tech > 50;
+  const mixed = type !== 'collapse' && state.tech > 50 && state.planet <= 40;
+
+  let icon, title, sub, titleColor;
+  if(type==='collapse' || state.planet<=0) {
+    icon='💀'; titleColor='#f87171';
+    title='Planetary Collapse';
+    sub='Ecological systems failed. Cascading crises overwhelmed every institution. Earth falls silent. There will be no Mars mission — only memory.';
+  } else if(win) {
+    icon='🚀'; titleColor='#4ade80';
+    title='Mars Mission Unlocked';
+    sub='Remarkable. Earth remains viable and your technological investment paid off. Humanity launches its first interplanetary colonization mission. But the real work continues here.';
+  } else if(mixed) {
+    icon='⚖️'; titleColor='#fbbf24';
+    title='A Pyrrhic Victory';
+    sub='You reached the stars — but left Earth unstable. The colony launches while billions face resource scarcity at home. History will debate this choice for centuries.';
+  } else {
+    icon='🌍'; titleColor='#60a5fa';
+    title='Earth Survives, Barely';
+    sub='The planet holds — but no tech breakthrough materialized. No Mars mission this generation. Humanity must regroup. Perhaps the next generation will do better.';
+  }
+
+  document.getElementById('outcome-icon').textContent = icon;
+  document.getElementById('outcome-title').textContent = title;
+  document.getElementById('outcome-title').style.color = titleColor;
+  document.getElementById('outcome-sub').textContent = sub;
+
+  document.getElementById('final-planet').textContent = state.planet;
+  document.getElementById('final-energy').textContent = state.energy;
+  document.getElementById('final-carbon').textContent = state.carbon;
+  document.getElementById('final-water').textContent = state.water;
+  document.getElementById('final-tech').textContent = state.tech;
+
+  const logDiv = document.getElementById('choice-log-entries');
+  logDiv.innerHTML = choiceLog.map(e=>
+    `<div class="choice-entry"><span class="choice-turn">Turn ${e.turn}</span><span>${e.title}</span></div>`
+  ).join('');
+}
+
+function skipToEnd() {
+  while(state.turn < 8) {
+    const cards = getAvailableCards();
+    if(cards.length===0) break;
+    const pick = cards[Math.floor(Math.random()*cards.length)];
+    const d = pick.delta;
+    state.planet = clamp(state.planet + d.planet);
+    state.energy = clamp(state.energy + d.energy);
+    state.carbon = clamp(state.carbon + d.carbon);
+    state.water = clamp(state.water + d.water);
+    state.tech = clamp(state.tech + d.tech);
+    choiceLog.push({ turn: state.turn, title: pick.title + ' [auto]', narrative: pick.narrative });
+    usedCardIds.push(pick.id);
+    state.turn++;
+    if(state.planet <= 0) break;
+  }
+  showOutcome();
+}
+
+function restartGame() {
+  document.getElementById('outcome-screen').classList.add('hidden');
+  document.getElementById('start-screen').classList.remove('hidden');
+}
+</script>
